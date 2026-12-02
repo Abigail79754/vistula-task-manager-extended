@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Vistula Task Manager</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Vistula Task Manager</h1>
+        <p>Organise your tasks and stay productive.</p>
+    </header>
+
+    <main>
+
+        <section class="task-form">
+            <h2>Create a New Task</h2>
+
+            <form id="taskForm">
+
+                <input
+                    type="text"
+                    id="taskTitle"
+                    placeholder="Enter task title"
+                    required
+                >
+
+                <textarea
+                    id="taskDescription"
+                    placeholder="Enter task description"
+                ></textarea>
+
+                <select id="taskCategory" required>
+                    <option value="">Select category</option>
+                </select>
+
+                <button type="submit">Add Task</button>
+
+            </form>
+        </section>
+
+        <section class="filters">
+
+            <h2>My Tasks</h2>
+
+            <select id="categoryFilter">
+                <option value="">All Categories</option>
+            </select>
+
+            <select id="statusFilter">
+                <option value="">All Tasks</option>
+                <option value="false">Incomplete</option>
+                <option value="true">Completed</option>
+            </select>
+
+        </section>
+
+        <section id="taskList">
+            <p>Loading tasks...</p>
+        </section>
+
+        <section class="category-section">
+
+            <h2>Manage Categories</h2>
+
+            <form id="categoryForm">
+
+                <input
+                    type="text"
+                    id="categoryName"
+                    placeholder="New category name"
+                    required
+                >
+
+                <button type="submit">Add Category</button>
+
+            </form>
+
+        </section>
+
+        <a href="statistics.html">View Task Statistics</a>
+
+    </main>
+
+    <script src="js/app.js"></script>
+
+</body>
+</html>
