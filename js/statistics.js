@@ -1,93 +1,106 @@
-const CONFIG_FILE = "config.json";
 
+async function getData(config, table) {
+    const response = await fetch(
+        `${config.supabaseUrl}/rest/v1/${table}`,
+        {
+            headers: {
+                apikey: config.supabaseKey
+            }
+        }
+    );
 
-const STUDENT_ID = "79754";
+    if (!response.ok) {
+        throw new Error("Unable to retrieve database records.");
+    }
+
+    return await response.json();
+}
 
 async function loadStatistics() {
-    const refreshButton = document.getElementById("refreshStatistics");
-    refreshButton.disabled = true;
-    refreshButton.textContent = "Loading...";
+    const button = document.getElementById("refreshStatistics");
+    const status = document.getElementById("statisticsStatus");
+
+    button.disabled = true;
+    button.textContent = "Loading...";
+    status.textContent = "Retrieving statistics...";
 
     try {
         // Load Supabase configuration
-        const configResponse = await fetch(CONFIG_FILE);
-        if (!configResponse.ok) {
-            throw new Error("Could not load config.json");
+        const response = await fetch("config.json");
+
+        if (!response.ok) {
+            throw new Error("Configuration not found.");
         }
 
-        const config = await configResponse.json();
-        const supabaseUrl = config.supabaseUrl;
-        const supabaseKey = config.supabaseKey;
+        const config = await response.json();
 
-        const headers = {
-            "apikey": supabaseKey,
-            "Authorization": `Bearer ${supabaseKey}`
-        };
+        // Retrieve tasks and categories
+        const tasks = await getData(config, "tasks?select=*");
+        const categories = await getData(config, "categories?select=*");
 
-        // Get all tasks and categories from Supabase
-        const [tasksResponse, categoriesResponse] = await Promise.all([
-            fetch(`${supabaseUrl}/rest/v1/tasks?select=id,completed,category_id`, {
-                headers
-            }),
-            fetch(`${supabaseUrl}/rest/v1/categories?select=id,name`, {
-                headers
-            })
-        ]);
-
-        if (!tasksResponse.ok || !categoriesResponse.ok) {
-            throw new Error("Could not retrieve data from Supabase");
-        }
-
-        const tasks = await tasksResponse.json();
-        const categories = await categoriesResponse.json();
-
-        // Calculate task statistics
+        // Calculate statistics
         const total = tasks.length;
-        const completed = tasks.filter(task => task.completed).length;
-        const incomplete = total - completed;
-        const percentage = total === 0
-            ? 0
-            : Math.round((completed / total) * 100);
+        let completed = 0;
 
-        // Display overall statistics
+        for (const task of tasks) {
+            if (task.completed === true) {
+                completed++;
+            }
+        }
+
+        const incomplete = total - completed;
+
+        const percentage = total > 0
+            ? Math.round((completed / total) * 100)
+            : 0;
+
+        // Display statistics
         document.getElementById("totalTasks").textContent = total;
         document.getElementById("completedTasks").textContent = completed;
         document.getElementById("incompleteTasks").textContent = incomplete;
         document.getElementById("completionPercentage").textContent =
-            `${percentage}%`;
+            percentage + "%";
 
-        // Calculate and display tasks in each category
-        const categoryStatistics = document.getElementById("categoryStatistics");
-        categoryStatistics.innerHTML = "";
+        // Update progress bar
+        document.getElementById("completionProgress").value = percentage;
 
-        categories.forEach(category => {
-            const count = tasks.filter(
+        // Display number of tasks per category
+        const container = document.getElementById("categoryStatistics");
+        container.replaceChildren();
+
+        for (const category of categories) {
+            const categoryTasks = tasks.filter(
                 task => task.category_id === category.id
-            ).length;
+            );
 
             const item = document.createElement("p");
-            item.textContent = `${category.name}: ${count} task(s)`;
-            categoryStatistics.appendChild(item);
-        });
 
-        // Display the implementer's student ID
-        document.getElementById("studentId").textContent = STUDENT_ID;
+            item.textContent =
+                category.name + ": " + categoryTasks.length + " task(s)";
+
+            container.appendChild(item);
+        }
+
+        if (categories.length === 0) {
+            container.textContent = "No categories available.";
+        }
+
+        status.textContent = "Last updated: " +
+            new Date().toLocaleTimeString();
 
     } catch (error) {
-        console.error("Statistics error:", error);
-        document.getElementById("categoryStatistics").textContent =
-            "Unable to load statistics. Check your connection and configuration.";
+        console.error(error);
+        status.textContent = "Failed to load statistics. Please try again.";
     } finally {
-        refreshButton.disabled = false;
-        refreshButton.textContent = "Refresh Statistics";
+        button.disabled = false;
+        button.textContent = "Refresh Statistics";
     }
 }
 
-// Load statistics when the page opens
-document.addEventListener("DOMContentLoaded", loadStatistics);
+// Load statistics automatically
+document.addEventListener("DOMContentLoaded", () => {
+    loadStatistics();
 
-// Reload statistics when the button is clicked
-document.getElementById("refreshStatistics").addEventListener(
-    "click",
-    loadStatistics
-);
+    document.getElementById("refreshStatistics")
+        .addEventListener("click", loadStatistics);
+});
